@@ -472,7 +472,7 @@ function load(){
   m.budget=3200000;
   return m
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(window.queueLedgerSave)window.queueLedgerSave()}
 let S=load();save();
 
 /* ============ Calculations ============ */
@@ -858,7 +858,7 @@ function renderSettings(){
     <div class="row"><input class="fld" id="newCat" placeholder="New category, e.g. Solar panels" style="max-width:280px"><button class="btn" id="addCat">+ Add category</button></div>
     <div class="hint" id="bTot"></div></div>
   <div class="card" style="margin-top:14px"><h3>Your data</h3>
-    <p class="muted" style="margin:0 0 4px">Everything is saved in this browser on this computer. Take a backup now and then, and before clearing browser data.</p>
+    <p class="muted" style="margin:0 0 4px">The shared ledger syncs through Supabase. Download a backup before replacing data.</p>
     <div class="row"><button class="btn" id="sCsv"><span data-ic="download" data-s="16"></span>Export Excel / CSV</button><button class="btn" id="sBak"><span data-ic="download" data-s="16"></span>Backup (JSON)</button><button class="btn" id="sRes"><span data-ic="upload" data-s="16"></span>Restore backup</button><button class="btn" id="sLoadCsv"><span data-ic="upload" data-s="16"></span>Load CSV Data</button><button class="btn" id="sPrint"><span data-ic="print" data-s="16"></span>Print</button><span style="flex:1"></span><button class="btn danger" id="sWipe">Delete all data…</button></div></div>`;
   qsa('#p-set [data-ic]').forEach(e=>e.innerHTML=ic(e.dataset.ic,e.dataset.s));
   $('sBud').oninput=()=>{S.budget=$('sBud').value;save();$('sBudH').textContent=num(S.budget)?inr(S.budget):'';bTot()};
@@ -908,5 +908,6 @@ $('file').onchange=()=>{
 go(location.hash.slice(1)||'dash');
 window.addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(PAGES[p]&&p!==page)go(p)});
 </script>
+<script src="/sync.js"></script>
 </body>
 </html>

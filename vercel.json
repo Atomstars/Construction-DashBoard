@@ -1,1 +1,8 @@
-{"rewrites":[{"source":"/","destination":"/house_construction_ledger_1.html"}]}
+{
+  "functions": {
+    "api/ledger.js": { "includeFiles": "lib/supabase-ca.crt" }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/house_construction_ledger_1.html" }
+  ]
+}
