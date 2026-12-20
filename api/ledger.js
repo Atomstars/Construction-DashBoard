@@ -1,5 +1,20 @@
 const { database } = require('../lib/database');
 
+function validLedger(state) {
+  const text = x => typeof x === 'string' && x.length <= 20000;
+  const number = x => (typeof x === 'number' && Number.isFinite(x)) ||
+    (typeof x === 'string' && x.length <= 40 && (x === '' || Number.isFinite(Number(x))));
+  const id = x => typeof x === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(x);
+  const fields = (x, names) => x && names.every(k => text(x[k]));
+  return state && Array.isArray(state.rows) && Array.isArray(state.cats) &&
+    number(state.budget) &&
+    state.cats.every(c => c && text(c.name) && number(c.budget)) &&
+    state.rows.every(r => fields(r, ['date','cat','item','phase','vendor','unit','bill','due','notes']) &&
+      id(r.id) && number(r.qty) && number(r.rate) && Array.isArray(r.pays) &&
+      r.pays.every(p => fields(p, ['date','mode','note']) && id(p.id) && number(p.amt))) &&
+    new Set(state.rows.map(r => r.id)).size === state.rows.length;
+}
+
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   // Preview deployments must never modify the production ledger.
@@ -23,7 +38,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ state: result.rows[0].state, version: String(result.rows[0].revision) });
     }
     const { state, version } = req.body || {};
-    if (!state || !Array.isArray(state.rows) || !Array.isArray(state.cats) ||
+    if (!validLedger(state) ||
         !/^\d+$/.test(String(version)) || JSON.stringify(state).length > 3000000) {
       return res.status(400).json({ error: 'Invalid ledger' });
     }

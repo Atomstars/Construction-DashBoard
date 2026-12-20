@@ -20,6 +20,12 @@
   document.body.appendChild(overlay);
   function status(message, actions = []) {
     badge.replaceChildren(document.createTextNode(message));
+    if (read(backupKey) && !conflict && !actions.some(([label]) => label === 'Local backup')) {
+      actions = [...actions, ['Local backup', () => {
+        const state = read(backupKey);
+        if (state) dl('house-ledger-local-backup.json', JSON.stringify(state, null, 2), 'application/json');
+      }]];
+    }
     for (const [label, fn] of actions) {
       const button = document.createElement('button');
       button.textContent = label;
@@ -37,6 +43,7 @@
       ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
     });
     if (response.status === 409) return null;
+    if (response.status === 400) throw new Error('Invalid ledger data');
     if (!response.ok) throw new Error('Shared database unavailable');
     return response.json();
   }
@@ -116,9 +123,11 @@
       } else {
         base = submitted; version = result.version; persistDraft();
       }
-    } catch {
+    } catch (error) {
       retryDelay = Math.min(Math.max(retryDelay * 2, 5000), 30000);
-      persistDraft(); status('Offline. Changes saved on this device.', [['Retry', flush]]);
+      persistDraft();
+      status(error.message === 'Invalid ledger data' ? 'Invalid ledger data. Check your entries or download a backup.' :
+        'Offline. Changes saved on this device.', [['Retry', flush]]);
     } finally {
       busy = false;
       if (!conflict && !equal(S, base)) schedule();

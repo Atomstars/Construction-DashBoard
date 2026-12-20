@@ -537,7 +537,7 @@ const rerender=()=>PAGES[page].r();
 function renderDash(){
   const T=allT(),P=allP(),B=T-P,bud=budget(),left=bud-T,pct=bud?T/bud*100:0;
   const kpis=`<div class="kpis">
-   <div class="card kpi"><div class="l">Estimated budget</div><div class="bi"><span>₹</span><input id="budIn" type="number" min="0" step="10000" placeholder="Set budget" value="${S.budget||''}"></div><div class="s" id="budHint">${S.budget?inr(S.budget):(bud?'Sum of category budgets':'Tap to set your total budget')}</div></div>
+   <div class="card kpi"><div class="l">Estimated budget</div><div class="bi"><span>₹</span><input id="budIn" type="number" min="0" step="10000" placeholder="Set budget" value="${esc(S.budget||'')}"></div><div class="s" id="budHint">${S.budget?inr(S.budget):(bud?'Sum of category budgets':'Tap to set your total budget')}</div></div>
    <div class="card kpi"><div class="l">Total cost so far</div><div class="v" title="${inr(T)}">${short(T)}</div><div class="track" style="margin-top:9px"><i class="${pct>100?'over':pct>=90?'near':''}" style="width:${Math.min(pct,100)}%"></i></div><div class="s">${bud?pct.toFixed(0)+'% of budget used':S.rows.length+' entries'}</div></div>
    <div class="card kpi"><div class="l">Paid</div><div class="v" style="color:var(--ok)" title="${inr(P)}">${short(P)}</div><div class="s">${T?(P/T*100).toFixed(0)+'% of billed':'—'}</div></div>
    <div class="card kpi"><div class="l">Balance to pay</div><div class="v" style="color:${B>0?'var(--warn)':'var(--mute)'}" title="${inr(B)}">${short(B)}</div><div class="s">${S.rows.filter(r=>bal(r)>0).length} unpaid / partial</div></div>
@@ -666,7 +666,7 @@ function cell(r,c){
   if(k==='cat')h=`<select data-k="cat">${optsList(catNames(),r.cat)}</select>`;
   else if(k==='phase')h=`<select data-k="phase"><option value="">—</option>${optsList(PHASES,r.phase)}</select>`;
   else if(k==='unit')h=`<input data-k="unit" list="units" value="${esc(r.unit)}">`;
-  else if(k==='qty'||k==='rate')h=`<input data-k="${k}" type="number" min="0" step="any" inputmode="decimal" value="${r[k]??''}">`;
+  else if(k==='qty'||k==='rate')h=`<input data-k="${k}" type="number" min="0" step="any" inputmode="decimal" value="${esc(r[k]??'')}">`;
   else if(k==='date'||k==='due')h=`<input data-k="${k}" type="date" value="${esc(r[k]||'')}">`;
   else h=`<input data-k="${k}" ${k==='vendor'?'list="vendorsList"':''} value="${esc(r[k])}">`;
   return `<td class="${c[3]==='r'?'r':''}">${h}</td>`
@@ -674,9 +674,9 @@ function cell(r,c){
 
 function renderBody(){
   const rows=visible(),body=$('body');
-  body.innerHTML=rows.length?rows.map(r=>`<tr data-id="${r.id}">${COLS.map(c=>cell(r,c)).join('')}<td class="act"><button class="icon" data-a="edit" title="Open full form">${ic('edit',15)}</button><button class="icon" data-a="dup" title="Duplicate">${ic('copy',15)}</button><button class="icon del" data-a="del" title="Delete">${ic('trash',15)}</button></td></tr>`).join('')
+  body.innerHTML=rows.length?rows.map(r=>`<tr data-id="${esc(r.id)}">${COLS.map(c=>cell(r,c)).join('')}<td class="act"><button class="icon" data-a="edit" title="Open full form">${ic('edit',15)}</button><button class="icon" data-a="dup" title="Duplicate">${ic('copy',15)}</button><button class="icon del" data-a="del" title="Delete">${ic('trash',15)}</button></td></tr>`).join('')
     :`<tr><td colspan="${COLS.length+1}" class="empty">${S.rows.length?'No entries match these filters.':'No expenses yet. Use the quick-add bar above, or the “Add expense” button.'}</td></tr>`;
-  $('cards').innerHTML=rows.length?rows.map(r=>`<div class="mc" data-id="${r.id}"><div class="t"><b>${esc(r.item||'(no item)')}</b><span>${badge(r)}</span></div><div class="sub">${esc(r.cat)}${r.phase?' · '+esc(r.phase):''}${r.vendor?' · '+esc(r.vendor):''} · ${esc(r.date)}</div><div class="nums"><div>Total<b>${inr(tot(r))}</b></div><div>Paid<b style="color:var(--ok)">${inr(paid(r))}</b></div><div>Balance<b style="color:${bal(r)>0?'var(--warn)':'var(--mute)'}">${inr(bal(r))}</b></div></div></div>`).join('')
+  $('cards').innerHTML=rows.length?rows.map(r=>`<div class="mc" data-id="${esc(r.id)}"><div class="t"><b>${esc(r.item||'(no item)')}</b><span>${badge(r)}</span></div><div class="sub">${esc(r.cat)}${r.phase?' · '+esc(r.phase):''}${r.vendor?' · '+esc(r.vendor):''} · ${esc(r.date)}</div><div class="nums"><div>Total<b>${inr(tot(r))}</b></div><div>Paid<b style="color:var(--ok)">${inr(paid(r))}</b></div><div>Balance<b style="color:${bal(r)>0?'var(--warn)':'var(--mute)'}">${inr(bal(r))}</b></div></div></div>`).join('')
     :`<div class="empty">${S.rows.length?'No entries match these filters.':'No expenses yet. Tap + to add your first one.'}</div>`;
   qsa('#cards .mc').forEach(el=>el.onclick=()=>openForm(el.dataset.id));
   qsa('#body tr[data-id]').forEach(tr=>{
@@ -799,7 +799,7 @@ function renderPay(){
   const r=find(payId),b=bal(r);
   $('payTitle').textContent=r.item||'(no item)';
   $('payInfo').innerHTML=`Total ${inr(tot(r))} · Paid ${inr(paid(r))} · <b style="color:${b>0?'var(--warn)':'var(--ok)'}">Balance ${inr(b)}</b>`;
-  $('payList').innerHTML=r.pays.length?[...r.pays].sort((a,b)=>String(b.date).localeCompare(a.date)).map(p=>`<tr><td>${esc(p.date)}</td><td><b>${inr(p.amt)}</b></td><td>${esc(p.mode)}</td><td class="muted">${esc(p.note)}</td><td style="text-align:right"><button class="icon del" data-del="${p.id}" style="display:inline-grid">${ic('trash',15)}</button></td></tr>`).join(''):'<tr><td class="empty">No payments logged yet.</td></tr>';
+  $('payList').innerHTML=r.pays.length?[...r.pays].sort((a,b)=>String(b.date).localeCompare(a.date)).map(p=>`<tr><td>${esc(p.date)}</td><td><b>${inr(p.amt)}</b></td><td>${esc(p.mode)}</td><td class="muted">${esc(p.note)}</td><td style="text-align:right"><button class="icon del" data-del="${esc(p.id)}" style="display:inline-grid">${ic('trash',15)}</button></td></tr>`).join(''):'<tr><td class="empty">No payments logged yet.</td></tr>';
   $('pDate').value=today();$('pAmt').value=b>0?b:'';$('pNote').value='';
   qsa('#payList [data-del]').forEach(x=>x.onclick=()=>{r.pays=r.pays.filter(p=>p.id!==x.dataset.del);save();renderPay();update()})
 }
@@ -853,7 +853,7 @@ function barFor(sp,b){const p=b?sp/b*100:0;return `<div class="track"><i class="
 function renderSettings(){
   $('p-set').innerHTML=`
   <div class="card"><h3>Overall budget</h3>
-    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input class="fld" id="sBud" type="number" min="0" step="10000" placeholder="Total estimated budget ₹" value="${S.budget||''}" style="max-width:280px"><span class="muted" id="sBudH">${S.budget?inr(S.budget):''}</span></div></div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input class="fld" id="sBud" type="number" min="0" step="10000" placeholder="Total estimated budget ₹" value="${esc(S.budget||'')}" style="max-width:280px"><span class="muted" id="sBudH">${S.budget?inr(S.budget):''}</span></div></div>
   <div class="card" style="margin-top:14px"><h3>Categories &amp; budgets <em>budgets are optional — they power the alerts</em></h3><div id="sList"></div>
     <div class="row"><input class="fld" id="newCat" placeholder="New category, e.g. Solar panels" style="max-width:280px"><button class="btn" id="addCat">+ Add category</button></div>
     <div class="hint" id="bTot"></div></div>
@@ -863,7 +863,7 @@ function renderSettings(){
   qsa('#p-set [data-ic]').forEach(e=>e.innerHTML=ic(e.dataset.ic,e.dataset.s));
   $('sBud').oninput=()=>{S.budget=$('sBud').value;save();$('sBudH').textContent=num(S.budget)?inr(S.budget):'';bTot()};
   $('sList').innerHTML=S.cats.map((c,i)=>{const used=S.rows.some(r=>r.cat===c.name);
-    return `<div class="srow" data-i="${i}"><input class="fld sn" value="${esc(c.name)}"><div class="bb2">${barFor(spent(c.name),num(c.budget))}</div><input class="fld sb" type="number" min="0" step="any" placeholder="Budget ₹" value="${c.budget||''}"><button class="icon del" ${used?'disabled style="opacity:.3;cursor:not-allowed" title="Has entries"':'title="Delete"'}>${ic('trash',16)}</button></div>`}).join('');
+    return `<div class="srow" data-i="${i}"><input class="fld sn" value="${esc(c.name)}"><div class="bb2">${barFor(spent(c.name),num(c.budget))}</div><input class="fld sb" type="number" min="0" step="any" placeholder="Budget ₹" value="${esc(c.budget||'')}"><button class="icon del" ${used?'disabled style="opacity:.3;cursor:not-allowed" title="Has entries"':'title="Delete"'}>${ic('trash',16)}</button></div>`}).join('');
   qsa('#sList .srow').forEach(row=>{const i=+row.dataset.i,c=S.cats[i];
     row.querySelector('.sn').onchange=e=>{const n=e.target.value.trim();
       if(!n||S.cats.some((x,j)=>j!==i&&x.name.toLowerCase()===n.toLowerCase())){toast('Name is empty or already used');renderSettings();return}
